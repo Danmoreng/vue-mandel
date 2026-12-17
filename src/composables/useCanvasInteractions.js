@@ -1,4 +1,5 @@
-export function useCanvasInteractions(store) {
+import { pan } from "../deepzoom/navigation";
+export function useCanvasInteractions(store, onMotion = () => {}) {
   let mouseDown = false;
   const currentMousePoint = {
     x: 0,
@@ -11,6 +12,7 @@ export function useCanvasInteractions(store) {
   let initialTouchDistance = 0;
 
   function handleWheel(event) {
+    onMotion();
     store.updateZoom(event.deltaY * -1);
   }
 
@@ -25,15 +27,10 @@ export function useCanvasInteractions(store) {
       return;
     }
 
-    const deltaX =
-      ((currentMousePoint.x - event.x) / store.clientWidth) * store.zoomSize;
-    const deltaY =
-      ((currentMousePoint.y - event.y) / store.clientHeight) * store.zoomSize;
-
+    onMotion();
+    pan(store, currentMousePoint.x - event.x, event.y - currentMousePoint.y);
     currentMousePoint.x = event.x;
     currentMousePoint.y = event.y;
-    store.zoomCenter[0] += deltaX;
-    store.zoomCenter[1] -= deltaY;
   }
 
   function handleMouseUp() {
@@ -58,6 +55,7 @@ export function useCanvasInteractions(store) {
   }
 
   function handleTouchMove(event) {
+    onMotion();
     if (event.touches.length >= 2) {
       const x1 = event.touches[0].clientX;
       const y1 = event.touches[0].clientY;
@@ -82,11 +80,14 @@ export function useCanvasInteractions(store) {
 
     currentTouchPoint.x = event.touches[0].clientX;
     currentTouchPoint.y = event.touches[0].clientY;
-    store.zoomCenter[0] -= (deltaX / store.clientWidth) * store.zoomSize;
-    store.zoomCenter[1] += (deltaY / store.clientHeight) * store.zoomSize;
+    pan(store, -deltaX, deltaY);
   }
 
-  function handleTouchEnd() {
+  function handleTouchEnd(event) {
+    if (event?.touches.length) {
+      handleTouchStart(event);
+      return;
+    }
     initialTouchDistance = 0;
     currentTouchPoint.x = 0;
     currentTouchPoint.y = 0;

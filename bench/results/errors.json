@@ -1,0 +1,292 @@
+[
+  [
+    {
+      "pixel": [
+        110,
+        10
+      ],
+      "gpu": 1387,
+      "oracle": 1385,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        135,
+        30
+      ],
+      "gpu": 1314,
+      "oracle": 1212,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        184,
+        70
+      ],
+      "gpu": 1311,
+      "oracle": 1291,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        110,
+        90
+      ],
+      "gpu": 2155,
+      "oracle": 1390,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        110,
+        110
+      ],
+      "gpu": 1252,
+      "oracle": 1250,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        258,
+        110
+      ],
+      "gpu": 1552,
+      "oracle": 1462,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        184,
+        150
+      ],
+      "gpu": 1274,
+      "oracle": 1233,
+      "sensitive": true,
+      "fail": false
+    }
+  ],
+  [
+    {
+      "pixel": [
+        664,
+        60
+      ],
+      "gpu": 1343,
+      "oracle": 1411,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        516,
+        300
+      ],
+      "gpu": 1362,
+      "oracle": 1365,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        1107,
+        300
+      ],
+      "gpu": 1322,
+      "oracle": 1220,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        812,
+        420
+      ],
+      "gpu": 1346,
+      "oracle": 1263,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        1107,
+        420
+      ],
+      "gpu": 1440,
+      "oracle": 1285,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        664,
+        540
+      ],
+      "gpu": 1225,
+      "oracle": 1224,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        1255,
+        540
+      ],
+      "gpu": 1374,
+      "oracle": 1294,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        369,
+        660
+      ],
+      "gpu": 1277,
+      "oracle": 1171,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        1698,
+        660
+      ],
+      "gpu": 1235,
+      "oracle": 1236,
+      "sensitive": true,
+      "fail": false
+    }
+  ],
+  [
+    {
+      "pixel": [
+        167,
+        10
+      ],
+      "gpu": 2180,
+      "oracle": 2179,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        187,
+        10
+      ],
+      "gpu": 2254,
+      "oracle": 2255,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        108,
+        32
+      ],
+      "gpu": 2238,
+      "oracle": 2291,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        9,
+        53
+      ],
+      "gpu": 2262,
+      "oracle": 2261,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        128,
+        74
+      ],
+      "gpu": 3530,
+      "oracle": 3430,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        68,
+        96
+      ],
+      "gpu": 2205,
+      "oracle": 2447,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        88,
+        117
+      ],
+      "gpu": 2285,
+      "oracle": 2305,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        206,
+        117
+      ],
+      "gpu": 2955,
+      "oracle": 2372,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        128,
+        138
+      ],
+      "gpu": 2625,
+      "oracle": 2454,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        147,
+        138
+      ],
+      "gpu": 2328,
+      "oracle": 2483,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        29,
+        160
+      ],
+      "gpu": 2494,
+      "oracle": 2497,
+      "sensitive": true,
+      "fail": false
+    },
+    {
+      "pixel": [
+        9,
+        181
+      ],
+      "gpu": 2391,
+      "oracle": 2286,
+      "sensitive": true,
+      "fail": false
+    }
+  ],
+  [],
+  [],
+  [],
+  []
+]

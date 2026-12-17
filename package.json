@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=/vue-mandel/",
-    "preview": "vite preview",
+    "preview": "vite preview --base=/vue-mandel/",
     "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore",
-    "test": "vitest run"
+    "test": "vitest run",
+    "wasm": "cargo build --locked --release --target wasm32-unknown-unknown --manifest-path wasm/Cargo.toml && cp wasm/target/wasm32-unknown-unknown/release/mandel.wasm src/deepzoom/mandel.wasm"
   },
   "dependencies": {
+    "decimal.js": "^10.6.0",
     "pinia": "^2.1.7",
     "vue": "^3.4.30"
   },
@@ -20,6 +22,7 @@
     "@vue/eslint-config-prettier": "^7.0.0",
     "eslint": "^8.22.0",
     "eslint-plugin-vue": "^9.3.0",
+    "playwright": "^1.66.0",
     "prettier": "^2.7.1",
     "vite": "^8.0.1",
     "vitest": "^4.1.0"

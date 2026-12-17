@@ -1,0 +1,3 @@
+# Acceptance rules before tuning
+
+Reuse on a fixed grid must be bit-identical to recomputation with the same arithmetic anchor. Invalid samples must never be treated as interior. Compare a stratified sample against independent high-precision decimal arithmetic. For the deep boundary fixture bracket mismatches at ±0.01 pixel on both axes. Outside sensitive brackets (escape spread > 2 steps or differing classes), require zero classification changes and at most one step error. Report raw counts and reject connected runs of three or more stable outliers. Sensitive points are reported separately. These are sample tests, not a proof over all pixels.

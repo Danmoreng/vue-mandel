@@ -26,20 +26,26 @@
     </div>
     <label>Zoom Center:</label>
     <input
-      type="number"
-      :value="store.zoomCenter[0]"
+      type="text"
+      inputmode="decimal"
+      :value="store.exact?.x ?? store.zoomCenter[0]"
+      aria-label="Center X"
       @change="setZoomCenter(0, $event.target.value)"
     />
     <input
-      type="number"
-      :value="store.zoomCenter[1]"
+      type="text"
+      inputmode="decimal"
+      :value="store.exact?.y ?? store.zoomCenter[1]"
+      aria-label="Center Y"
       @change="setZoomCenter(1, $event.target.value)"
     />
     <div>
       <label>Zoom Size:</label>
       <input
-        type="number"
+        type="text"
+        inputmode="decimal"
         :value="store.zoomSizeInverted"
+        aria-label="Zoom size"
         @change="setZoomSizeInverted($event.target.value)"
       />
     </div>
@@ -50,6 +56,9 @@
       :value="store.customIterations"
       v-on:change="setCustomIterations"
     />
+    <div v-if="store.inputMessage" class="errorMessage">
+      {{ store.inputMessage }}
+    </div>
     <label>Renderer:</label>
     <div class="inputGroup rendererButtons">
       <button
@@ -66,14 +75,57 @@
         {{ backend.label }}
       </button>
     </div>
-    <div class="inputGroup">
-      <label>Active Renderer:</label>
-      <span>{{ rendererLabel }}</span>
-    </div>
-    <div class="inputGroup">
-      <label>WebGPU:</label>
-      <span>{{ webgpuStatus }}</span>
-    </div>
+    <button
+      v-if="store.capabilities.webgpu"
+      class="renderer-button example"
+      @click="deepExample(store)"
+    >
+      Explore at 10⁹×
+    </button>
+    <section v-if="store.rendererBackend === 'webgpu'">
+      <label
+        >Precision
+        <select v-model="store.precision">
+          <option value="auto">Auto</option>
+          <option value="deep">Perturbation</option>
+          <option value="direct">FP32</option>
+        </select>
+      </label>
+      <details v-if="store.metrics">
+        <summary>
+          {{ store.metrics.mode }}
+          {{
+            store.metrics.bits
+              ? "· " + store.metrics.bits + " bits (reference)"
+              : ""
+          }}
+          · {{ store.metrics.elapsed.toFixed(1) }} ms
+        </summary>
+        <p>
+          Reused {{ store.metrics.reused.toLocaleString() }} pixels ·
+          {{ (store.metrics.bytes / 1048576).toFixed(1) }} MiB allocated
+        </p>
+        <p v-if="store.metrics.workerMs != null">
+          Worker {{ store.metrics.workerMs.toFixed(1) }} ms · Orbit
+          {{ store.metrics.orbitHit ? "reused" : "built" }}
+        </p>
+      </details>
+      <p class="errorMessage" v-if="store.metrics?.incomplete">
+        {{ store.metrics.incomplete }} unresolved pixels. Try a lower iteration
+        count.
+      </p>
+    </section>
+    <p v-else-if="store.maxIterations > 10000" class="errorMessage">
+      WebGL2 is limited to 10,000 iterations.
+    </p>
+    <p v-if="limited" class="errorMessage">
+      FP32 loses detail at this zoom.
+      {{
+        store.capabilities.webgpu
+          ? "Select WebGPU with Auto precision."
+          : "WebGPU is unavailable in this browser."
+      }}
+    </p>
     <div class="inputGroup">
       <label>Status:</label>
       <span>{{ rendererStatus }}</span>
@@ -96,7 +148,8 @@
 
 <script setup>
 import { computed } from "vue";
-import { rendererLabels } from "@/renderers";
+import { deepExample } from "../deepzoom/navigation";
+import { precision } from "../deepzoom/math";
 import { useStore } from "@/store/store";
 
 defineOptions({
@@ -117,11 +170,15 @@ const rendererOptions = computed(() => [
     disabled: !store.capabilities.webgpu,
   },
 ]);
-const rendererLabel = computed(
-  () => rendererLabels[store.rendererBackend] ?? store.rendererBackend
-);
-const webgpuStatus = computed(() =>
-  store.capabilities.webgpu ? "Available" : "Unavailable"
+const limited = computed(
+  () =>
+    (store.rendererBackend !== "webgpu" || store.precision === "direct") &&
+    precision({
+      zoomCenter: store.zoomCenter,
+      zoomSize: store.zoomSize,
+      renderWidth: store.renderWidth,
+      renderHeight: store.renderHeight,
+    }) !== "FP32"
 );
 const rendererStatus = computed(() => {
   if (!store.capabilitiesChecked) {
@@ -215,7 +272,17 @@ input {
   padding: 5px;
 }
 
+.example,
+details {
+  margin-bottom: 12px;
+}
+summary,
+select {
+  cursor: pointer;
+}
+input[type="text"],
 input[type="number"] {
+  box-sizing: border-box;
   min-width: 150px;
   width: 100%;
 }

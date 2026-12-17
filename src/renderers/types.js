@@ -7,6 +7,8 @@
  * @property {number} maxIterations
  * @property {number} colorMap
  * @property {boolean} invertColorMap
+ * @property {"auto"|"direct"|"deep"} [precision]
+ * @property {{x:string, y:string, s:string}|null} [exact] Decimal camera and scale for deep views
  */
 
 /**

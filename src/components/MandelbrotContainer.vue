@@ -8,12 +8,26 @@ import {
 import { useCanvasInteractions } from "@/composables/useCanvasInteractions";
 import { useStore } from "@/store/store";
 
+import { deepExample } from "@/deepzoom/navigation";
+import { scheduler, snapshot } from "@/renderers/frame";
 const store = useStore();
 const myCanvas = ref(null);
 const canvasKey = ref(0);
 let renderer = null;
-let unsubscribeStore = null;
-let initialRenderTimeout = null;
+let activation = 0;
+const frames = scheduler(renderFrame);
+let settling = null;
+function onMotion() {
+  if (store.rendererBackend !== "webgpu") return;
+  // Queue before the reactive flush so the next input cannot overtake the draw.
+  frames.request();
+  clearTimeout(settling);
+  settling = setTimeout(() => {
+    settling = null;
+    frames.request();
+  }, 140);
+}
+watch(() => snapshot(store), frames.request);
 let isMounted = false;
 let suppressBackendWatcher = false;
 let canvasHasContext = false;
@@ -26,7 +40,7 @@ const {
   handleTouchMove,
   handleTouchEnd,
   resetInteractionState,
-} = useCanvasInteractions(store);
+} = useCanvasInteractions(store, onMotion);
 
 onMounted(() => {
   isMounted = true;
@@ -35,9 +49,6 @@ onMounted(() => {
     store.showControls = false;
   }
 
-  unsubscribeStore = store.$subscribe(() => {
-    window.requestAnimationFrame(renderFrame);
-  });
   window.addEventListener("resize", resize);
 
   void initializeRendererCapabilities();
@@ -46,16 +57,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   isMounted = false;
 
-  if (unsubscribeStore) {
-    unsubscribeStore();
-    unsubscribeStore = null;
-  }
-
-  if (initialRenderTimeout) {
-    window.clearTimeout(initialRenderTimeout);
-    initialRenderTimeout = null;
-  }
-
+  activation++;
+  frames.cancel();
+  clearTimeout(settling);
   window.removeEventListener("resize", resize);
   resetInteractionState();
   disposeRenderer();
@@ -69,7 +73,8 @@ watch(
     }
 
     void activateRenderer(backend);
-  }
+  },
+  { flush: "sync" }
 );
 
 function getViewportSize() {
@@ -101,9 +106,19 @@ async function initializeRendererCapabilities() {
   }
 
   await activateRenderer(preferredBackend);
+  if (
+    isMounted &&
+    renderer &&
+    capabilities.webgpu &&
+    new URLSearchParams(window.location.search).has("demo")
+  ) {
+    deepExample(store);
+    store.showControls = false;
+  }
 }
 
 async function activateRenderer(requestedBackend) {
+  const id = ++activation;
   const preferredBackend = getPreferredRendererBackend(
     store.capabilities,
     requestedBackend
@@ -120,11 +135,12 @@ async function activateRenderer(requestedBackend) {
   }
 
   disposeRenderer();
+  store.metrics = null;
   if (canvasHasContext) {
     await recreateCanvas();
   }
 
-  if (!myCanvas.value) {
+  if (id !== activation || !myCanvas.value) {
     return;
   }
 
@@ -135,22 +151,31 @@ async function activateRenderer(requestedBackend) {
   try {
     nextRenderer = createRenderer(preferredBackend);
     canvasHasContext = true;
-    const rendererInfo = await nextRenderer.init(myCanvas.value);
+    const rendererInfo = await nextRenderer.init(myCanvas.value, (error) =>
+      fail(id, error, preferredBackend)
+    );
+    if (id !== activation) {
+      nextRenderer.dispose();
+      return;
+    }
 
     renderer = nextRenderer;
     setRendererBackendSilently(preferredBackend);
     store.usedGPU = rendererInfo.gpuName;
     resize();
   } catch (error) {
+    if (id !== activation) {
+      nextRenderer?.dispose();
+      return;
+    }
     console.error(error);
     nextRenderer?.dispose();
     disposeRenderer();
 
     if (preferredBackend !== "webgl2" && store.capabilities.webgl2) {
-      store.setRendererError(
-        `${preferredBackend} failed to initialize. Falling back to WebGL2.`
-      );
       await activateRenderer("webgl2");
+      if (activation === id + 1 && renderer)
+        store.setRendererError("WebGPU initialization failed. Using WebGL2.");
       return;
     }
 
@@ -171,7 +196,6 @@ function disposeRenderer() {
 async function recreateCanvas() {
   canvasKey.value += 1;
   await nextTick();
-  canvasHasContext = false;
 }
 
 function setRendererBackendSilently(value) {
@@ -186,6 +210,11 @@ function resize() {
   }
 
   const viewport = getViewportSize();
+  if (
+    viewport.width * devicePixelRatio < 1 ||
+    viewport.height * devicePixelRatio < 1
+  )
+    return;
 
   // Fix Canvas CSS size to fit screen
   myCanvas.value.style.width = viewport.width + "px";
@@ -198,21 +227,30 @@ function resize() {
   store.renderHeight = Math.floor(viewport.height * devicePixelRatio);
   renderer.resize(store);
 
-  if (initialRenderTimeout) {
-    window.clearTimeout(initialRenderTimeout);
-  }
-
-  initialRenderTimeout = window.setTimeout(() => {
-    renderFrame();
-  }, 1500);
+  frames.request();
 }
 
-function renderFrame() {
-  if (!renderer) {
-    return;
+function fail(id, error, backend = store.rendererBackend) {
+  if (id !== activation) return;
+  const message = error.message || String(error);
+  if (backend === "webgpu" && store.capabilities.webgl2) {
+    void activateRenderer("webgl2").then(() => {
+      if (activation === id + 1) store.setRendererError(message);
+    });
+  } else store.setRendererError(message);
+}
+async function renderFrame() {
+  if (!renderer) return;
+  const id = activation;
+  try {
+    const state = snapshot(store);
+    if (state.renderWidth < 1 || state.renderHeight < 1) return;
+    state.motion = settling !== null;
+    const info = await renderer.render(state);
+    if (info && activation === id) store.metrics = info;
+  } catch (error) {
+    fail(id, error);
   }
-
-  renderer.render(store);
 }
 </script>
 
@@ -227,7 +265,8 @@ function renderFrame() {
     @mouseup="handleMouseUp"
     @mouseleave="handleMouseUp"
     @touchend="handleTouchEnd"
-    @touchmove="handleTouchMove"
+    @touchcancel="handleTouchEnd"
+    @touchmove.prevent="handleTouchMove"
     @touchstart="handleTouchStart"
     @wheel="handleWheel"
   ></canvas>
