@@ -106,6 +106,8 @@ try {
   );
   await page.reload();
   await ready();
+  await btn("WebGPU").click();
+  await summary.waitFor();
   await page.route("**/*.wasm*", (r) => r.abort());
   await btn("Explore at 10⁹×").click();
   await page.locator(".errorMessage").first().waitFor();

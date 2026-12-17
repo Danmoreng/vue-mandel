@@ -87,5 +87,4 @@ export function deepExample(s) {
   s.setZoomSizeInverted("1e9");
   s.setCustomIterations(1300);
   s.precision = "auto";
-  s.setRendererBackend("webgpu");
 }

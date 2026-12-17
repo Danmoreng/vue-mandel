@@ -76,13 +76,13 @@
       </button>
     </div>
     <button
-      v-if="store.capabilities.webgpu"
+      v-if="store.capabilities.webgl2 || store.capabilities.webgpu"
       class="renderer-button example"
       @click="deepExample(store)"
     >
       Explore at 10⁹×
     </button>
-    <section v-if="store.rendererBackend === 'webgpu'">
+    <section>
       <label
         >Precision
         <select v-model="store.precision">
@@ -102,7 +102,10 @@
           · {{ store.metrics.elapsed.toFixed(1) }} ms
         </summary>
         <p>
-          Reused {{ store.metrics.reused.toLocaleString() }} pixels ·
+          <template v-if="store.rendererBackend === 'webgpu'"
+            >Reused {{ store.metrics.reused.toLocaleString() }} pixels
+            ·</template
+          >
           {{ (store.metrics.bytes / 1048576).toFixed(1) }} MiB allocated
         </p>
         <p v-if="store.metrics.workerMs != null">
@@ -114,17 +117,12 @@
         {{ store.metrics.incomplete }} unresolved pixels. Try a lower iteration
         count.
       </p>
+      <p v-if="store.metrics?.warning" class="errorMessage">
+        {{ store.metrics.warning }}
+      </p>
     </section>
-    <p v-else-if="store.maxIterations > 10000" class="errorMessage">
-      WebGL2 is limited to 10,000 iterations.
-    </p>
     <p v-if="limited" class="errorMessage">
-      FP32 loses detail at this zoom.
-      {{
-        store.capabilities.webgpu
-          ? "Select WebGPU with Auto precision."
-          : "WebGPU is unavailable in this browser."
-      }}
+      FP32 loses detail at this zoom. Select Auto precision.
     </p>
     <div class="inputGroup">
       <label>Status:</label>
@@ -172,7 +170,7 @@ const rendererOptions = computed(() => [
 ]);
 const limited = computed(
   () =>
-    (store.rendererBackend !== "webgpu" || store.precision === "direct") &&
+    store.precision === "direct" &&
     precision({
       zoomCenter: store.zoomCenter,
       zoomSize: store.zoomSize,

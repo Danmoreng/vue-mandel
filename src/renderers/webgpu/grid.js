@@ -1,23 +1,4 @@
-import BaseDecimal from "decimal.js";
-import { MAX_ZOOM } from "../../deepzoom/math";
-const Decimal = BaseDecimal.clone({ precision: MAX_ZOOM + 52 });
-// The displacement maps a destination pixel to the old top-down raster.
-export function transform(a, b) {
-  if (a.exact && b.exact) {
-    const u = a.exact,
-      v = b.exact;
-    return [
-      new Decimal(v.x).minus(u.x).mul(a.renderWidth).div(u.s).toNumber(),
-      new Decimal(u.y).minus(v.y).mul(a.renderHeight).div(u.s).toNumber(),
-      new Decimal(v.s).div(u.s).toNumber(),
-    ];
-  }
-  return [
-    ((b.zoomCenter[0] - a.zoomCenter[0]) * a.renderWidth) / a.zoomSize,
-    (-(b.zoomCenter[1] - a.zoomCenter[1]) * a.renderHeight) / a.zoomSize,
-    b.zoomSize / a.zoomSize,
-  ];
-}
+import { transform } from "../../deepzoom/motion";
 export function shift(a, b) {
   if (
     !a ||

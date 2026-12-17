@@ -10,7 +10,10 @@ try {
     hasTouch: true,
   });
   p.on("pageerror", console.error);
-  await p.goto((process.env.BASE || "http://localhost:5183/") + "?demo");
+  await p.goto(
+    (process.env.BASE || "http://localhost:5183/") +
+      (process.env.WEBGL ? "?demo&renderer=webgl2" : "?demo")
+  );
   await p.waitForFunction(() =>
     document.querySelector("summary")?.textContent.includes("bits")
   );
@@ -27,12 +30,23 @@ try {
           ),
         })
       );
-    const old = window.GPUCanvasContext.prototype.getCurrentTexture;
     const times = [];
-    window.GPUCanvasContext.prototype.getCurrentTexture = function () {
-      times.push(performance.now());
-      return old.call(this);
-    };
+    if (c.getContext("webgl2")) {
+      const proto = window.WebGL2RenderingContext.prototype,
+        old = proto.drawArrays;
+      proto.drawArrays = function (...args) {
+        if (!this.getParameter(this.DRAW_FRAMEBUFFER_BINDING))
+          times.push(performance.now());
+        return old.apply(this, args);
+      };
+    } else {
+      const proto = window.GPUCanvasContext.prototype,
+        old = proto.getCurrentTexture;
+      proto.getCurrentTexture = function () {
+        times.push(performance.now());
+        return old.call(this);
+      };
+    }
     const start = performance.now();
     event("touchstart", [[100, 180]]);
     for (let i = 1; i <= 30; i++) {

@@ -18,7 +18,6 @@ let activation = 0;
 const frames = scheduler(renderFrame);
 let settling = null;
 function onMotion() {
-  if (store.rendererBackend !== "webgpu") return;
   // Queue before the reactive flush so the next input cannot overtake the draw.
   frames.request();
   clearTimeout(settling);
@@ -106,12 +105,10 @@ async function initializeRendererCapabilities() {
   }
 
   await activateRenderer(preferredBackend);
-  if (
-    isMounted &&
-    renderer &&
-    capabilities.webgpu &&
-    new URLSearchParams(window.location.search).has("demo")
-  ) {
+  const query = new URLSearchParams(window.location.search);
+  if (isMounted && renderer && query.has("demo")) {
+    if (capabilities.webgpu && query.get("renderer") !== "webgl2")
+      store.setRendererBackend("webgpu");
     deepExample(store);
     store.showControls = false;
   }
@@ -151,8 +148,15 @@ async function activateRenderer(requestedBackend) {
   try {
     nextRenderer = createRenderer(preferredBackend);
     canvasHasContext = true;
-    const rendererInfo = await nextRenderer.init(myCanvas.value, (error) =>
-      fail(id, error, preferredBackend)
+    const rendererInfo = await nextRenderer.init(
+      myCanvas.value,
+      (error, restored) => {
+        if (restored && id === activation) {
+          void activateRenderer(preferredBackend);
+          return;
+        }
+        fail(id, error, preferredBackend);
+      }
     );
     if (id !== activation) {
       nextRenderer.dispose();

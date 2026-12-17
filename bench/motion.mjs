@@ -6,10 +6,14 @@ const b = await launch();
 try {
   const page = await harness(b);
   await page.setViewportSize({ width: 800, height: 500 });
-  await page.evaluate(async () => {
-    const r = (
-      await import("/src/renderers/webgpu/renderer.js")
-    ).createWebGPURenderer();
+  await page.evaluate(async (webgl) => {
+    const r = webgl
+      ? (
+          await import("/src/renderers/webgl2/renderer.js")
+        ).createWebGL2Renderer()
+      : (
+          await import("/src/renderers/webgpu/renderer.js")
+        ).createWebGPURenderer();
     const c = document.querySelector("canvas");
     c.width = 800;
     c.height = 500;
@@ -75,7 +79,7 @@ try {
       return { holes, shift };
     };
     window.end = () => r.dispose();
-  });
+  }, !!process.env.WEBGL);
   const rows = [];
   for (const [x, scale, live] of [
     ...[0, 6, 12, 18, 24, 30, 36].map((x) => [x, 1, true]),
@@ -120,7 +124,10 @@ try {
     timing[25],
     timing[47]
   );
-  writeFileSync("bench/results/motion.json", JSON.stringify({ rows, timing }));
+  writeFileSync(
+    (process.env.RESULTS || "bench/results") + "/motion.json",
+    JSON.stringify({ rows, timing })
+  );
 } finally {
   await b.close();
 }

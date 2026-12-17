@@ -7,7 +7,12 @@ import perturb from "./perturb.wgsl?raw";
 import compute from "./compute.wgsl?raw";
 import display from "./display.wgsl?raw";
 import { getColorCode } from "../types";
-import { batches, regions, shift, transform } from "./grid";
+import { batches, regions, shift } from "./grid";
+import {
+  transform,
+  liveReference,
+  initialMotionScale,
+} from "../../deepzoom/motion";
 import { createWebGPURenderer as direct } from "./direct";
 
 const CHUNK = 4096;
@@ -386,36 +391,8 @@ export function createWebGPURenderer() {
     activeKernel = kernel;
     if (s.mode !== "FP32") {
       const before = performance.now();
-      const tr =
-        moving &&
-        orbitView &&
-        orbitView.mode === s.mode &&
-        orbitView.renderWidth === w &&
-        orbitView.renderHeight === h &&
-        orbitView.maxIterations >= s.maxIterations &&
-        transform(orbitView, s);
-      const live =
-        tr &&
-        tr[2] >= 0.5 &&
-        tr[2] <= 2 &&
-        Math.abs(tr[0]) < w &&
-        Math.abs(tr[1]) < h;
-      if (live) {
-        const prev = orbitView.orbit;
-        reference = {
-          ...prev,
-          hit: true,
-          workerMs: 0,
-          series: [0, 0, 0],
-          size: prev.size * tr[2],
-          offset: [
-            prev.offset[0] + (tr[0] / w) * prev.size,
-            prev.offset[1] - (tr[1] / w) * prev.size,
-          ],
-        };
-      } else {
-        reference = await worker.request(s);
-      }
+      const live = liveReference(orbitView, s);
+      reference = live ?? (await worker.request(s));
       if (!current()) return;
       if (reference.power) {
         if (typeof scaledKernel === "function")
@@ -604,13 +581,7 @@ export function createWebGPURenderer() {
       worker.cancel();
     }
     if (moving && !lastMotion) {
-      const samples = s.renderWidth * s.renderHeight;
-      motionScale =
-        samples * Math.min(4096, s.maxIterations) > 5e9
-          ? 4
-          : samples > 1500000 || s.maxIterations > 350
-          ? 2
-          : 1;
+      motionScale = initialMotionScale(s);
     }
     lastMotion = moving;
     const id = ++generation;

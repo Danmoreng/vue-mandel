@@ -64,3 +64,20 @@ The trace table above records the first release candidate, before the iPad motio
 - Run `node bench/motion.mjs` to compare screenshots. Six successive 6-pixel moves each displaced the image by 6 pixels. The final refinement had zero measured horizontal displacement. No uncovered dark pixels appeared in the 14-frame fixture.
 - Run `node bench/gesture.mjs` for the integrated 1024 × 768 touch simulation at DPR 2. Scheduling directly on input increased submissions from 30 to 60 for 60 animation-frame inputs on the test PC. This is a submission count, not measured iPad display throughput.
 - Gemini 4 Neon High reviewed the implementation via AGY. The follow-up hardens exponent handling and cancellation tests, guards zero-sized allocations and initialization fallback, narrows the real-axis shortcut and avoids oversized references. The reported Decimal freeze was not reproducible in the existing 10⁴⁰⁰ regression. The grid now uses the camera's full decimal precision defensively. A separate pinch-to-drag test covers the remaining finger position.
+
+## WebGL2 deep zoom
+
+Run the following against the dev server. The first script injects nine invalid escape values through the test browser, verifies the repair, cancels obsolete work and exercises the 262,144-step limit. The second runs the viewer with WebGPU hidden and exercises context loss, a 10⁴⁰⁰ camera, a fractional DPR and precision overrides. It also works against the production preview with BASE set.
+
+```sh
+node bench/webgl.mjs
+node bench/webgl-ui.mjs
+WEBGL=1 RESULTS=/tmp/mandel-gl node bench/samples.mjs
+RESULTS=/tmp/mandel-gl python3 bench/oracle.py
+WEBGL=1 RESULTS=/tmp/mandel-gl node bench/motion.mjs
+WEBGL=1 node bench/gesture.mjs
+```
+
+On the Intel adapter with Chromium 159, WebGL2 matched the recorded WebGPU escape counts at all 819 sampled locations, including the 28 sensitive points that differ from decimal arithmetic. A 4,000-step warm deep frame took about 27 ms at 1080p and 89 ms at 4K. In the simulated touch sequence the renderer submitted 60 frames for 60 inputs. The motion fixture found no holes or reverse displacement. These observations apply to the development PC.
+
+WebGL2 always computes a new field. Each pass covers at most 4,096 iterations. Longer jobs keep temporary state for at most 262,144 pixels at a time in two alternating integer textures. Each 32-bit mask word identifies possible glitches in 8 × 4 pixels. An occlusion query avoids reading the mask back in the common case. The repair worker receives top-down indices converted from WebGL’s bottom-up coordinates. The display pass samples integer escape counts with nearest-neighbor lookup and uses the original palettes.
